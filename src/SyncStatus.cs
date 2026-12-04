@@ -48,14 +48,20 @@ namespace SoundDesk
         {
             string time = lastRead[page].HasValue ? lastRead[page].Value.ToString("HH:mm:ss",CultureInfo.InvariantCulture) : null;
             string problem = problems[page];
-            string full = partial[page] ? "部分同步  " + time :
-                problem ?? (time == null ? "正在同步…" : "已同步  " + time);
+            string full = partial[page] ? L.T("部分同步  ", "Partially synced  ") + time :
+                problem ?? (time == null ? L.T("正在同步…", "Syncing…") : L.T("已同步  ", "Synced  ") + time);
             string description = pageNames[page] + " · " + full;
-            if (partial[page]) description += "（" + problem + "）";
-            else if (problem != null && time != null) description += "（上次读取 " + time + "）";
-            Text = !compact ? full : partial[page] ? "部分同步" : problem != null ? "未同步" : time ?? "同步中";
+            if (partial[page]) description += L.F("（{0}）", " ({0})", problem);
+            else if (problem != null && time != null) description += L.F("（上次读取 {0}）", " (last read {0})", time);
+            Text = !compact ? full : partial[page] ? L.T("部分同步", "Partial") : problem != null ? L.T("未同步", "Offline") : time ?? L.T("同步中", "Syncing");
             ToolTip = description;
             AutomationProperties.SetName(this, description);
+        }
+        internal void LanguageChanged()
+        {
+            for (int i = 0; i < problems.Length; i++)
+                if (problems[i] != null) problems[i] = L.T("请刷新查看详情", "Refresh for details");
+            UpdateLabel();
         }
     }
 }

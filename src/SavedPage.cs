@@ -48,10 +48,10 @@ namespace SoundDesk
         private sealed class Entry : INotifyPropertyChanged
         {
             public SavedRecord Record { get; set; }
-            public string App { get { return Display(Record.Name, "未命名应用"); } }
+            public string App { get { return Display(Record.Name, L.T("未命名应用", "Unnamed app")); } }
             public bool HasSiblings { get; set; }
-            public string RecordLabel { get { return HasSiblings ? "记录 " + Record.Key : ""; } }
-            public string Device { get { return Display(Record.DeviceName, Display(Record.DeviceId, "未知设备")); } }
+            public string RecordLabel { get { return HasSiblings ? L.T("记录 ", "Entry ") + Record.Key : ""; } }
+            public string Device { get { return Display(Record.DeviceName, Display(Record.DeviceId, L.T("未知设备", "Unknown device"))); } }
             public string DeviceKey { get { return Display(Record.DeviceId, Record.DeviceName) ?? ""; } }
             public string Master { get { return Percent(Record.Volume); } }
             public string Channels { get { return Percent(Record.Left) + " / " + Percent(Record.Right); } }
@@ -76,18 +76,18 @@ namespace SoundDesk
             readStatus.TextWrapping = TextWrapping.Wrap;
             readStatus.Margin = new Thickness(0,5,0,0);
             SetDock(readStatus,Dock.Bottom); heading.Children.Add(readStatus);
-            var reload = Surface.Button("刷新", RefreshNow);
-            refreshFeedback = new RefreshFeedback(reload,readStatus,"读取 Windows 为各个应用记住的默认音量");
-            Surface.Accessible(reload,"刷新默认音量");
+            var reload = Surface.Button(L.T("刷新", "Refresh"), RefreshNow);
+            refreshFeedback = new RefreshFeedback(reload,readStatus,L.T("读取 Windows 为各个应用记住的默认音量", "Read the volumes Windows remembers for each app"));
+            Surface.Accessible(reload,L.T("刷新默认音量", "Refresh saved volumes"));
             reload.VerticalAlignment = VerticalAlignment.Center;
             SetDock(reload, Dock.Right);
             heading.Children.Add(reload);
             if (openHistory != null) {
-                var history = Surface.Button("查看变动记录", openHistory);
+                var history = Surface.Button(L.T("查看变动记录", "View volume history"), openHistory);
                 history.VerticalAlignment = VerticalAlignment.Center; history.Margin = new Thickness(0,0,8,0);
                 SetDock(history, Dock.Right); heading.Children.Add(history);
             }
-            heading.Children.Add(Surface.Text("默认音量", 24, Ink, FontWeights.SemiBold));
+            heading.Children.Add(Surface.Text(L.T("默认音量", "Saved volumes"), 24, Ink, FontWeights.SemiBold));
             SetDock(heading, Dock.Top);
             Children.Add(heading);
 
@@ -99,12 +99,12 @@ namespace SoundDesk
             devices.MinHeight = 32;
             devices.VerticalContentAlignment = VerticalAlignment.Center;
             devices.SelectionChanged += delegate { if (!bindingChoices) BindRows(); };
-            filters.Children.Add(Filter("设备", devices));
+            filters.Children.Add(Filter(L.T("设备", "Device"), devices));
             search.Width = 175;
             search.MinHeight = 32;
-            search.ToolTip = "输入应用名称、路径或设备名称";
+            search.ToolTip = L.T("输入应用名称、路径或设备名称", "Search by app name, path or device name");
             search.TextChanged += delegate { BindRows(); };
-            filters.Children.Add(Filter("搜索", search));
+            filters.Children.Add(Filter(L.T("搜索", "Search"), search));
             SetDock(filters, Dock.Top);
             content.Children.Add(filters);
 
@@ -157,13 +157,13 @@ namespace SoundDesk
             table.SelectionMode = DataGridSelectionMode.Single;
             table.SelectionUnit = DataGridSelectionUnit.FullRow;
             table.MinHeight = 95;
-            AutomationProperties.SetName(table, "默认音量列表");
-            table.Columns.Add(TableSurface.Column("应用", "App", TableSurface.Star(1.05), 144, "RecordLabel"));
-            table.Columns.Add(TableSurface.Column("输出设备", "Device", TableSurface.Star(1.25), 152));
-            table.Columns.Add(TableSurface.Column("主音量", "Master", new DataGridLength(84), 78));
-            table.Columns.Add(TableSurface.Column("左 / 右声道", "Channels", new DataGridLength(132), 120));
+            AutomationProperties.SetName(table, L.T("默认音量列表", "Saved volumes"));
+            table.Columns.Add(TableSurface.Column(L.T("应用", "App"), "App", TableSurface.Star(1.05), 144, "RecordLabel"));
+            table.Columns.Add(TableSurface.Column(L.T("输出设备", "Output device"), "Device", TableSurface.Star(1.25), 152));
+            table.Columns.Add(TableSurface.Column(L.T("主音量", "Master volume"), "Master", new DataGridLength(L.English ? 114 : 84), L.English ? 109 : 78));
+            table.Columns.Add(TableSurface.Column(L.T("左 / 右声道", "Left / right"), "Channels", new DataGridLength(132), 120));
             var open = new FrameworkElementFactory(typeof(Button));
-            open.SetValue(ContentControl.ContentProperty, "详情");
+            open.SetValue(ContentControl.ContentProperty, L.T("详情", "Details"));
             open.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Left);
             open.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Top);
             open.SetValue(FrameworkElement.MarginProperty, new Thickness(6, 8, 0, 0));
@@ -173,15 +173,15 @@ namespace SoundDesk
             open.SetValue(Control.BackgroundProperty, Brushes.Transparent);
             open.SetValue(Control.BorderThicknessProperty, new Thickness(0));
             open.SetValue(Control.PaddingProperty, new Thickness(6, 0, 6, 0));
-            open.SetValue(FrameworkElement.ToolTipProperty, "查看这个应用在该设备上的默认音量与静音设置");
-            open.SetValue(AutomationProperties.NameProperty, "查看记录详情");
+            open.SetValue(FrameworkElement.ToolTipProperty, L.T("查看这个应用在该设备上的默认音量与静音设置", "View the saved volume and mute settings for this app on this device"));
+            open.SetValue(AutomationProperties.NameProperty, L.T("查看记录详情", "View entry details"));
             open.AddHandler(Button.ClickEvent, new RoutedEventHandler(delegate(object sender, RoutedEventArgs args) {
                 var item = ((Button)sender).DataContext as Entry;
                 if (item != null) ShowDetails(item);
                 args.Handled = true;
             }));
             table.Columns.Add(new DataGridTemplateColumn {
-                Header = "操作", Width = 68, CanUserSort = false,
+                Header = L.T("操作", "Action"), Width = L.English ? 80 : 68, CanUserSort = false,
                 CellTemplate = new DataTemplate { VisualTree = open }
             });
             table.PreviewKeyDown += delegate(object sender, KeyEventArgs args) {
@@ -206,10 +206,10 @@ namespace SoundDesk
                         if (watching && active == generation) mergeChanges.Start();
                     }));
                 }, error => Dispatcher.BeginInvoke(new Action(delegate {
-                    if (watching && active == generation) SetFeedback("自动同步暂时不可用。请手动刷新。" + error.Message, true);
+                    if (watching && active == generation) SetFeedback(L.T("自动同步暂时不可用。请手动刷新。", "Automatic sync is unavailable. Refresh manually. ") + error.Message, true);
                 })));
             } catch (Exception error) {
-                SetFeedback("自动同步暂时不可用。请手动刷新。" + error.Message, true);
+                SetFeedback(L.T("自动同步暂时不可用。请手动刷新。", "Automatic sync is unavailable. Refresh manually. ") + error.Message, true);
             }
             ReadLatest();
         }
@@ -255,13 +255,13 @@ namespace SoundDesk
                 readError = null;
                 UpdateEntries(data);
                 if (SyncStatusChanged != null) SyncStatusChanged(DateTime.Now,null);
-                if (manual != 0) refreshFeedback.Finish(manual, "已重新读取 " + entries.Count + " 条默认音量记录");
+                if (manual != 0) refreshFeedback.Finish(manual, L.F("已重新读取 {0} 条默认音量记录", "Saved volumes refreshed (entries: {0})", entries.Count));
             } catch (Exception e) {
                 if (current != generation) return;
                 readError = e.Message;
-                if (SyncStatusChanged != null) SyncStatusChanged(null,"读取失败");
-                SetFeedback("无法读取 Windows 记住的默认音量。" + e.Message, true);
-                if (manual != 0) refreshFeedback.Finish(manual, "刷新失败，无法读取默认音量",false);
+                if (SyncStatusChanged != null) SyncStatusChanged(null,L.T("读取失败", "Couldn’t read data"));
+                SetFeedback(L.T("无法读取 Windows 记住的默认音量。", "Couldn’t read the volumes saved by Windows. ") + e.Message, true);
+                if (manual != 0) refreshFeedback.Finish(manual, L.T("刷新失败，无法读取默认音量", "Couldn’t refresh saved volumes"),false);
             } finally {
                 if (current == generation) {
                     loading = false;
@@ -283,7 +283,7 @@ namespace SoundDesk
                 item.Update(record, groups[Tuple.Create(record.Name, record.DeviceId)] > 1);
                 entries.Add(item);
             }
-            var choices = new List<DeviceChoice> { new DeviceChoice { Label = "全部设备" } };
+            var choices = new List<DeviceChoice> { new DeviceChoice { Label = L.T("全部设备", "All devices") } };
             choices.AddRange(entries.GroupBy(r => r.DeviceKey, StringComparer.OrdinalIgnoreCase)
                 .Select(g => new DeviceChoice { Id = g.Key, Label = g.First().Device })
                 .OrderBy(d => d.Label, StringComparer.CurrentCultureIgnoreCase));
@@ -323,12 +323,13 @@ namespace SoundDesk
             devices.IsEnabled = entries.Count > 0;
             search.IsEnabled = entries.Count > 0 || (!loading && readError == null);
             empty.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            if (loading && entries.Count == 0) empty.Text = "正在读取默认音量…";
-            else if (readError != null) empty.Text = "读取失败，请点击「刷新」重试。";
-            else if (entries.Count == 0) empty.Text = "Windows 还没有记住任何应用的默认音量";
-            else if (filtered.Count == 0) empty.Text = "没有匹配的记录";
+            if (loading && entries.Count == 0) empty.Text = L.T("正在读取默认音量…", "Reading saved volumes…");
+            else if (readError != null) empty.Text = L.T("读取失败，请点击「刷新」重试。", "Couldn’t read saved volumes. Select Refresh to try again.");
+            else if (entries.Count == 0) empty.Text = L.T("Windows 还没有记住任何应用的默认音量", "Windows hasn’t saved a volume for any app yet");
+            else if (filtered.Count == 0) empty.Text = L.T("没有匹配的记录", "No matching entries");
             count.Text = (loading || readError != null) && entries.Count == 0 ? "" : filtered.Count == entries.Count ?
-                String.Format("共 {0} 条记录", entries.Count) : String.Format("显示 {0} 条，共 {1} 条", filtered.Count, entries.Count);
+                L.F("共 {0} 条记录", entries.Count == 1 ? "{0} entry" : "{0} entries", entries.Count) :
+                L.F("显示 {0} 条，共 {1} 条", "Showing {0} of {1}", filtered.Count, entries.Count);
         }
 
         private static bool Contains(string value, string query)
@@ -379,7 +380,7 @@ namespace SoundDesk
             public RecordDialog(SavedRecord row)
             {
                 record = row;
-                Title = "默认音量详情";
+                Title = L.T("默认音量详情", "Saved volume details");
                 Width = Math.Min(620, SystemParameters.WorkArea.Width);
                 SizeToContent = SizeToContent.Height;
                 MaxHeight = SystemParameters.WorkArea.Height;
@@ -398,7 +399,7 @@ namespace SoundDesk
                 root.Children.Add(footer);
                 var body = new StackPanel();
                 root.Children.Add(new BackTop(new ScrollViewer { Content = body, Focusable = false, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }));
-                var name = Surface.Text(Display(row.Name, "未命名应用"), 20, Ink, FontWeights.SemiBold);
+                var name = Surface.Text(Display(row.Name, L.T("未命名应用", "Unnamed app")), 20, Ink, FontWeights.SemiBold);
                 name.TextWrapping = TextWrapping.Wrap;
                 name.TextTrimming = TextTrimming.None;
                 body.Children.Add(name);
@@ -406,23 +407,23 @@ namespace SoundDesk
                 info.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 info.ColumnDefinitions.Add(new ColumnDefinition());
                 body.Children.Add(info);
-                AddInfo(info, "输出设备", Display(row.DeviceName, "未识别设备名称"));
-                AddInfo(info, "设备 ID", Display(row.DeviceId, "未提供"));
-                AddInfo(info, "应用路径或名称", Display(row.AppPath, "未提供"));
-                AddInfo(info, "记录编号", row.Key);
+                AddInfo(info, L.T("输出设备", "Output device"), Display(row.DeviceName, L.T("未识别设备名称", "Unknown device name")));
+                AddInfo(info, L.T("设备 ID", "Device ID"), Display(row.DeviceId, L.T("未提供", "Not provided")));
+                AddInfo(info, L.T("应用路径或名称", "App path or name"), Display(row.AppPath, L.T("未提供", "Not provided")));
+                AddInfo(info, L.T("记录编号", "Entry ID"), row.Key);
                 int marker = row.Identity.LastIndexOf("%b", StringComparison.OrdinalIgnoreCase);
-                if (marker >= 0) AddInfo(info, "音量控制 ID", row.Identity.Substring(marker + 2));
+                if (marker >= 0) AddInfo(info, L.T("音量控制 ID", "Volume control ID"), row.Identity.Substring(marker + 2));
 
                 body.Children.Add(new Border { Height = 1, Background = Surface.Brush(Surface.Divider) });
                 var values = new UniformGrid { Columns = 3, Margin = new Thickness(0, 16, 0, 0) };
                 body.Children.Add(values);
-                master = NumberField(values, "主音量 (%)", row.Volume);
-                left = NumberField(values, "左声道 (%)", row.Left);
-                right = NumberField(values, "右声道 (%)", row.Right);
-                muted = new CheckBox { Content = "静音", IsChecked = row.Muted, IsEnabled = row.CanEdit && row.Muted.HasValue, Margin = new Thickness(0, 12, 0, 10) };
+                master = NumberField(values, L.T("主音量 (%)", "Master volume (%)"), row.Volume);
+                left = NumberField(values, L.T("左声道 (%)", "Left channel (%)"), row.Left);
+                right = NumberField(values, L.T("右声道 (%)", "Right channel (%)"), row.Right);
+                muted = new CheckBox { Content = L.T("静音", "Mute"), IsChecked = row.Muted, IsEnabled = row.CanEdit && row.Muted.HasValue, Margin = new Thickness(0, 12, 0, 10) };
                 body.Children.Add(muted);
                 if (!row.CanEdit) {
-                    var reason = Surface.Label(Display(row.ReadOnlyReason, "这条记录目前只能查看。"));
+                    var reason = Surface.Label(Display(row.ReadOnlyReason, L.T("这条记录目前只能查看。", "This entry is read-only.")));
                     reason.TextWrapping = TextWrapping.Wrap;
                     body.Children.Add(reason);
                 }
@@ -433,15 +434,15 @@ namespace SoundDesk
                 body.Children.Add(message);
 
                 if (row.CanRestore) {
-                    var restore = Surface.Button("恢复备份", ConfirmRestore);
+                    var restore = Surface.Button(L.T("恢复备份", "Restore backup"), ConfirmRestore);
                     footer.Children.Add(restore);
                 }
-                var cancel = Surface.Button(row.CanEdit ? "取消" : "关闭", delegate { DialogResult = false; });
+                var cancel = Surface.Button(row.CanEdit ? L.T("取消", "Cancel") : L.T("关闭", "Close"), delegate { DialogResult = false; });
                 cancel.IsCancel = true;
                 cancel.Margin = new Thickness(8, 0, 0, 0);
                 footer.Children.Add(cancel);
                 if (row.CanEdit) {
-                    var save = Surface.Button("保存", Save);
+                    var save = Surface.Button(L.T("保存", "Save"), Save);
                     save.SetResourceReference(StyleProperty, "PrimaryButton");
                     save.Margin = new Thickness(8, 0, 0, 0);
                     save.IsDefault = true;
@@ -498,7 +499,7 @@ namespace SoundDesk
                 }
                 if (Double.TryParse(input.Text.Trim(), NumberStyles.Float, CultureInfo.CurrentCulture, out value)
                     && !Double.IsNaN(value) && value >= 0 && value <= 100) return true;
-                message.Text = caption + "应为 0 到 100 之间的数字。";
+                message.Text = caption + L.T("应为 0 到 100 之间的数字。", " must be a number from 0 to 100.");
                 message.Visibility = Visibility.Visible;
                 input.Focus();
                 input.SelectAll();
@@ -508,24 +509,24 @@ namespace SoundDesk
             private void Save()
             {
                 double overall, leftLevel, rightLevel;
-                if (busy || !ReadNumber(master, record.Volume, "主音量", out overall) ||
-                    !ReadNumber(left, record.Left, "左声道", out leftLevel) ||
-                    !ReadNumber(right, record.Right, "右声道", out rightLevel)) return;
+                if (busy || !ReadNumber(master, record.Volume, L.T("主音量", "Master volume"), out overall) ||
+                    !ReadNumber(left, record.Left, L.T("左声道", "Left channel"), out leftLevel) ||
+                    !ReadNumber(right, record.Right, L.T("右声道", "Right channel"), out rightLevel)) return;
                 bool mute = muted.IsChecked == true;
                 if (record.Volume == overall && record.Left == leftLevel && record.Right == rightLevel && record.Muted == mute) {
                     DialogResult = false;
                     return;
                 }
-                Commit(() => SavedAudio.Apply(record, overall, leftLevel, rightLevel, mute), "已保存默认音量，并备份了修改前的设置。");
+                Commit(() => SavedAudio.Apply(record, overall, leftLevel, rightLevel, mute), L.T("已保存默认音量，并备份了修改前的设置。", "Saved the volume and backed up the previous settings."));
             }
 
             private void ConfirmRestore()
             {
                 if (busy) return;
-                string question = "请先完全退出「" + Display(record.Name, "此应用") + "」。要将它在这台设备上的默认音量和静音设置恢复到上次修改前吗？";
-                if (MessageBox.Show(this, question, "恢复备份", MessageBoxButton.OKCancel,
+                string question = L.F("请先完全退出「{0}」。要将它在这台设备上的默认音量和静音设置恢复到上次修改前吗？", "Quit {0} completely first. Restore its previous volume and mute settings on this device?", Display(record.Name, L.T("此应用", "this app")));
+                if (MessageBox.Show(this, question, L.T("恢复备份", "Restore backup"), MessageBoxButton.OKCancel,
                     MessageBoxImage.Question, MessageBoxResult.Cancel) == MessageBoxResult.OK)
-                    Commit(() => SavedAudio.Restore(record), "已恢复修改前的音量设置。");
+                    Commit(() => SavedAudio.Restore(record), L.T("已恢复修改前的音量设置。", "Restored the previous volume settings."));
             }
 
             private async void Commit(Action action, string success)
@@ -539,7 +540,7 @@ namespace SoundDesk
                     busy = false;
                     DialogResult = true;
                 } catch (Exception e) {
-                    message.Text = "操作未完成。" + e.Message;
+                    message.Text = L.T("操作未完成。", "Couldn’t complete the operation. ") + e.Message;
                     message.Visibility = Visibility.Visible;
                     busy = false;
                     ((UIElement)Content).IsEnabled = true;

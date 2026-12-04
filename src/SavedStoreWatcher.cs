@@ -70,7 +70,7 @@ namespace SoundDesk
                 if (split < 0) break;
                 candidate = candidate.Substring(0,split);
             }
-            throw new IOException("暂时无法自动跟踪 Windows 保存的音量。");
+            throw new IOException(L.T("暂时无法自动跟踪 Windows 保存的音量。", "Could not watch for changes to volumes saved by Windows."));
         }
 
         void Wait()

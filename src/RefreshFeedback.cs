@@ -54,7 +54,7 @@ namespace SoundDesk
             stroke.RenderTransform = rotation;
             ring.Children.Add(stroke);
             line.Children.Add(ring);
-            caption = Surface.Text("刷新中",14,Surface.Ink,FontWeights.Normal);
+            caption = Surface.Text(L.T("刷新中", "Refreshing"),14,Surface.Ink,FontWeights.Normal);
             caption.Margin = new Thickness(7,0,0,0);
             line.Children.Add(caption);
             button.Content = line;
@@ -63,7 +63,7 @@ namespace SoundDesk
                     RepeatBehavior = RepeatBehavior.Forever
                 });
             elapsed.Restart();
-            Announce("正在" + operation + "…");
+            Announce(L.F("正在{0}…", "{0}…", operation));
             return true;
         }
 
@@ -76,7 +76,7 @@ namespace SoundDesk
             if (complete && remaining > TimeSpan.Zero && rotation.HasAnimatedProperties)
             {
                 // The data and its timestamp are ready. Only the final glyph waits for the first turn.
-                caption.Text = "已刷新";
+                caption.Text = L.T("已刷新", "Refreshed");
                 settle.Interval = remaining;
                 settle.Start();
             }
@@ -104,7 +104,7 @@ namespace SoundDesk
         void ShowResult(bool complete)
         {
             StopTimersAndSpin();
-            button.Content = Surface.IconLabel(complete ? "check" : "refresh", complete ? "已刷新" : "请检查",
+            button.Content = Surface.IconLabel(complete ? "check" : "refresh", complete ? L.T("已刷新", "Refreshed") : L.T("请检查", "Check status"),
                 complete ? Surface.Accent : "#854500");
             timeout.Start();
         }
@@ -115,7 +115,7 @@ namespace SoundDesk
             ActiveRead = 0;
             description.Visibility = Visibility.Collapsed;
             description.Text = String.Empty;
-            button.Content = Surface.IconLabel("refresh","刷新",Surface.Muted);
+            button.Content = Surface.IconLabel("refresh",L.T("刷新", "Refresh"),Surface.Muted);
             button.ToolTip = operation + " (F5)";
             AutomationProperties.SetItemStatus(button,"");
         }

@@ -360,8 +360,18 @@
                 StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
           <TextBlock Grid.Column="1" Text="{TemplateBinding Content}" Foreground="{DynamicResource Ink}" FontSize="13"
                      FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-          <TextBlock Grid.Column="2" Margin="12,0,0,0" Text="{Binding ItemCount, StringFormat={}{0} 项}"
-                     Foreground="{DynamicResource SecondaryInk}" FontSize="12" VerticalAlignment="Center"/>
+          <TextBlock Grid.Column="2" Margin="12,0,0,0" Foreground="{DynamicResource SecondaryInk}" FontSize="12" VerticalAlignment="Center">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Setter Property="Text" Value="{Binding ItemCount, StringFormat={}{0} 项}"/>
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding Language.IetfLanguageTag, RelativeSource={RelativeSource Self}}" Value="en-us">
+                    <Setter Property="Text" Value="{Binding ItemCount, StringFormat='Entries ({0})'}"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
         </Grid>
       </Grid>
     </Border>

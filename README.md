@@ -1,8 +1,10 @@
 # SoundDesk
 
+简体中文 · [English](README.en.md)
+
 SoundDesk 记录 Windows 上设备、声道和应用的音量变化，方便排查开麦后音乐突然变小的问题。它也能修改 Windows 为已关闭应用保存的默认音量。
 
-**[下载 Windows 便携版（v1.7.3）](https://github.com/Yunxya/SoundDesk/releases/download/v1.7.3/SoundDesk-1.7.3-Windows.zip)** · [发布说明](https://github.com/Yunxya/SoundDesk/releases/tag/v1.7.3)
+**[下载 Windows 便携版（v1.8.0）](https://github.com/Yunxya/SoundDesk/releases/download/v1.8.0/SoundDesk-1.8.0-Windows.zip)** · [发布说明](https://github.com/Yunxya/SoundDesk/releases/tag/v1.8.0)
 
 支持 Windows 10（1607 及以上）和 Windows 11，需要 [.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48) 或更高版本。解压后双击 `SoundDesk.exe` 即可运行，无需安装或管理员权限。
 
@@ -55,7 +57,7 @@ SoundDesk 记录 Windows 上设备、声道和应用的音量变化，方便排�
 
 **需要一直开着 SoundDesk 吗？** 查当前音量、修改默认音量时，随用随开即可。要回看偶发变化，需要在问题出现前打开 SoundDesk。切到软件的其他页面仍会记录。
 
-快捷键、主题切换和新手引导见[使用说明](docs/使用说明.md)。
+在「设置」里可以切换简体中文和 English，下次打开时会沿用。快捷键、主题切换和新手引导见[使用说明](docs/使用说明.md)。
 
 ## 隐私
 

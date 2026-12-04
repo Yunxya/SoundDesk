@@ -10,25 +10,42 @@ namespace SoundDesk
     {
         readonly RadioButton lightChoice, darkChoice;
         readonly Button replay;
+        readonly ComboBox language;
         bool updating;
 
-        internal SettingsPage(bool dark, Action<bool> changeTheme, Action replayGuide)
+        internal SettingsPage(bool dark, Action<bool> changeTheme, Action<bool> changeLanguage, Action replayGuide)
         {
             var page = new StackPanel();
-            page.Children.Add(Surface.Text("设置", 24, Surface.Ink, FontWeights.SemiBold));
+            page.Children.Add(Surface.Text(L.T("设置", "Settings"), 24, Surface.Ink, FontWeights.SemiBold));
             var body = new StackPanel();
             var card = Surface.Card(body);
             card.Margin = new Thickness(0, 16, 0, 0);
             page.Children.Add(card);
 
+            var languages = Surface.Columns(Surface.Star(), GridLength.Auto);
+            languages.Margin = new Thickness(20, 16, 20, 16);
+            string languageLabel = L.T("显示语言", "Display language");
+            Surface.Put(languages, Surface.Text(languageLabel, 16, Surface.Ink, FontWeights.SemiBold), 0);
+            language = new ComboBox { Width = 168, ItemsSource = new[] { "简体中文", "English" },
+                SelectedIndex = L.English ? 1 : 0 };
+            Surface.Accessible(language, languageLabel);
+            AutomationProperties.SetAutomationId(language, "DisplayLanguage");
+            language.SelectionChanged += delegate {
+                if (language.SelectedIndex >= 0 && (language.SelectedIndex == 1) != L.English)
+                    changeLanguage(language.SelectedIndex == 1);
+            };
+            Surface.Put(languages, language, 1);
+            body.Children.Add(languages);
+            body.Children.Add(new Border { Height = 1, Background = Surface.Brush(Surface.Divider) });
+
             var themes = new StackPanel { Margin = new Thickness(20, 18, 20, 20) };
-            themes.Children.Add(Surface.Text("外观主题", 16, Surface.Ink, FontWeights.SemiBold));
+            themes.Children.Add(Surface.Text(L.T("外观主题", "Appearance"), 16, Surface.Ink, FontWeights.SemiBold));
             var choices = Surface.Columns(Surface.Star(), Surface.Px(12), Surface.Star());
             choices.MaxWidth = 420;
             choices.HorizontalAlignment = HorizontalAlignment.Left;
             choices.Margin = new Thickness(0, 14, 0, 0);
-            lightChoice = ThemeChoice("浅色", false);
-            darkChoice = ThemeChoice("深色", true);
+            lightChoice = ThemeChoice(L.T("浅色", "Light"), false);
+            darkChoice = ThemeChoice(L.T("深色", "Dark"), true);
             Surface.Put(choices, lightChoice, 0);
             Surface.Put(choices, darkChoice, 2);
             themes.Children.Add(choices);
@@ -37,9 +54,10 @@ namespace SoundDesk
 
             var tutorial = Surface.Columns(Surface.Star(), GridLength.Auto);
             tutorial.Margin = new Thickness(20, 16, 20, 16);
-            Surface.Put(tutorial, Surface.Text("新手引导", 16, Surface.Ink, FontWeights.SemiBold), 0);
-            replay = Surface.Button("重看新手引导", replayGuide);
-            Surface.Accessible(replay, "重看新手引导");
+            Surface.Put(tutorial, Surface.Text(L.T("新手引导", "Guided tour"), 16, Surface.Ink, FontWeights.SemiBold), 0);
+            string replayLabel = L.T("重看新手引导", "Replay tour");
+            replay = Surface.Button(replayLabel, replayGuide);
+            Surface.Accessible(replay, replayLabel);
             AutomationProperties.SetAutomationId(replay, "ReplayGuide");
             Surface.Put(tutorial, replay, 1);
             body.Children.Add(tutorial);
@@ -66,6 +84,7 @@ namespace SoundDesk
         }
 
         internal void FocusReplay() { replay.Focus(); }
+        internal void FocusLanguage() { language.Focus(); }
 
         internal void SelectTheme(bool dark)
         {

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Globalization;
 using System.Xml;
 
 namespace SoundDesk
@@ -11,11 +12,13 @@ namespace SoundDesk
 
         internal bool Dark { get; private set; }
         internal bool GuideSeen { get; private set; }
+        internal bool English { get; private set; }
 
         internal UserPreferences(string folder)
         {
             this.folder = Path.GetFullPath(folder);
             file = Path.Combine(this.folder, "settings.xml");
+            English = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "zh";
             var options = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
                 MaxCharactersInDocument = 8192 };
             try
@@ -26,6 +29,10 @@ namespace SoundDesk
                 var root = document.DocumentElement;
                 if (root == null || root.Name != "sounddesk-settings") return;
                 Dark = String.Equals(root.GetAttribute("theme"), "dark", StringComparison.OrdinalIgnoreCase);
+                // Settings written by the Chinese-only release have no language attribute.
+                string language = root.GetAttribute("language");
+                if (language == "" || language == "zh-CN") English = false;
+                else if (language == "en") English = true;
                 bool seen;
                 GuideSeen = Boolean.TryParse(root.GetAttribute("guideSeen"), out seen) && seen;
             }
@@ -36,15 +43,20 @@ namespace SoundDesk
 
         internal void SetDark(bool value)
         {
-            if (Dark != value) Save(value, GuideSeen);
+            if (Dark != value) Save(value, GuideSeen, English);
         }
 
         internal void MarkGuideSeen()
         {
-            if (!GuideSeen) Save(Dark, true);
+            if (!GuideSeen) Save(Dark, true, English);
         }
 
-        void Save(bool dark, bool guideSeen)
+        internal void SetEnglish(bool value)
+        {
+            if (English != value || !File.Exists(file)) Save(Dark, GuideSeen, value);
+        }
+
+        void Save(bool dark, bool guideSeen, bool english)
         {
             Directory.CreateDirectory(folder);
             string temp = Path.Combine(folder, "settings-" + Guid.NewGuid().ToString("N") + ".tmp");
@@ -55,12 +67,14 @@ namespace SoundDesk
                     writer.WriteStartElement("sounddesk-settings");
                     writer.WriteAttributeString("theme", dark ? "dark" : "light");
                     writer.WriteAttributeString("guideSeen", XmlConvert.ToString(guideSeen));
+                    writer.WriteAttributeString("language", english ? "en" : "zh-CN");
                     writer.WriteEndElement();
                 }
                 if (File.Exists(file)) File.Replace(temp, file, null);
                 else File.Move(temp, file);
                 Dark = dark;
                 GuideSeen = guideSeen;
+                English = english;
             }
             finally { File.Delete(temp); }
         }

@@ -440,13 +440,20 @@ namespace SoundDesk
             line.HorizontalAlignment=compact ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
             label.Visibility=compact ? Visibility.Collapsed : Visibility.Visible;
         }
+        internal void SetCaption(string title)
+        {
+            label.Text = title;
+            ToolTip = title;
+            Surface.Accessible(this, title);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(this, selected ? L.T("当前页面", "Current page") : "");
+        }
         internal void SetSelected(bool value)
         {
             if (selected == value) return;
             selected = value;
             Foreground=Surface.Brush(value ? Surface.Ink : Surface.Muted);
             FontWeight=value ? FontWeights.SemiBold : FontWeights.Normal;
-            System.Windows.Automation.AutomationProperties.SetItemStatus(this, value ? "当前页面" : "");
+            System.Windows.Automation.AutomationProperties.SetItemStatus(this, value ? L.T("当前页面", "Current page") : "");
             UpdateFill();
         }
         protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)

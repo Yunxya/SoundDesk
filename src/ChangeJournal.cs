@@ -296,7 +296,7 @@ namespace SoundDesk
                 CloseDatabase();
                 try { File.Delete(file); }
                 catch (DirectoryNotFoundException) { /* The journal has never been written. */ }
-                catch (Exception ex) { error = ex.Message; throw new IOException("无法删除历史文件。" + ex.Message, ex); }
+                catch (Exception ex) { error = ex.Message; throw new IOException(L.T("无法删除历史文件。", "Couldn’t delete the history file. ") + ex.Message, ex); }
                 summaries.Rows.Clear(); details.Rows.Clear();
                 summaries.Dirty.Clear(); details.Dirty.Clear(); active.Clear(); componentOwner.Clear();
                 scheduled = batchDue = Never;
@@ -309,7 +309,7 @@ namespace SoundDesk
                 }
                 catch (Exception ex)
                 {
-                    DisableStorage(ex); throw new IOException("历史库已清空，辅助文件删除失败。" + ex.Message,ex);
+                    DisableStorage(ex); throw new IOException(L.T("历史库已清空，辅助文件删除失败。", "History was cleared, but the supporting files could not be deleted. ") + ex.Message,ex);
                 }
             }
         }
@@ -332,8 +332,8 @@ namespace SoundDesk
         }
 
         const string BasicColumns = "id INTEGER PRIMARY KEY,time TEXT NOT NULL,deviceId TEXT,device TEXT,session TEXT,app TEXT,pid INTEGER,field TEXT,previous TEXT,value TEXT,source TEXT,capture INTEGER";
-        const string NewColumns = "endTime TEXT,samples INTEGER,low REAL,high REAL,context TEXT,rawBefore REAL,rawAfter REAL";
-        const string Fields = "id,time,deviceId,device,session,app,pid,field,previous,value,source,capture,endTime,samples,low,high,context,rawBefore,rawAfter";
+        const string NewColumns = "endTime TEXT,samples INTEGER,low REAL,high REAL,context TEXT,rawBefore REAL,rawAfter REAL,generatedLabels INTEGER";
+        const string Fields = "id,time,deviceId,device,session,app,pid,field,previous,value,source,capture,endTime,samples,low,high,context,rawBefore,rawAfter,generatedLabels";
         void Open()
         {
             if (db != IntPtr.Zero) return;
@@ -343,14 +343,8 @@ namespace SoundDesk
             Execute("BEGIN IMMEDIATE");
             try
             {
-                Execute("CREATE TABLE IF NOT EXISTS changes (" + BasicColumns + "," + NewColumns + ")");
-                var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var info = Prepare("PRAGMA table_info(changes)");
-                try { int rc; while ((rc = sqlite3_step(info)) == 100) columns.Add(Column(info,1)); if (rc != 101) Check(rc); }
-                finally { sqlite3_finalize(info); }
-                foreach (var definition in NewColumns.Split(','))
-                    if (!columns.Contains(definition.Split(' ')[0])) Execute("ALTER TABLE changes ADD COLUMN " + definition);
-                Execute("CREATE TABLE IF NOT EXISTS details (" + BasicColumns + "," + NewColumns + ")");
+                var columns = EnsureColumns("changes");
+                EnsureColumns("details");
                 // Groups may settle in a different order from when they started. Prune once
                 // per committed batch by the oldest retained ID in each independent log.
                 Execute("DROP TRIGGER IF EXISTS trim_history");
@@ -358,6 +352,17 @@ namespace SoundDesk
                 Execute("COMMIT");
             }
             catch { Execute("ROLLBACK"); throw; }
+        }
+        HashSet<string> EnsureColumns(string table)
+        {
+            Execute("CREATE TABLE IF NOT EXISTS " + table + " (" + BasicColumns + "," + NewColumns + ")");
+            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var info = Prepare("PRAGMA table_info(" + table + ")");
+            try { int rc; while ((rc = sqlite3_step(info)) == 100) columns.Add(Column(info,1)); if (rc != 101) Check(rc); }
+            finally { sqlite3_finalize(info); }
+            foreach (var definition in NewColumns.Split(','))
+                if (!columns.Contains(definition.Split(' ')[0])) Execute("ALTER TABLE " + table + " ADD COLUMN " + definition);
+            return columns;
         }
         void MigrateLegacy()
         {
@@ -405,7 +410,7 @@ namespace SoundDesk
                         SessionId=Column(query,4),Application=Column(query,5),ProcessId=sqlite3_column_int(query,6),Field=Column(query,7),
                         Before=Column(query,8),After=Column(query,9),Source=ReadSource(query),IsCapture=sqlite3_column_int(query,11)!=0,
                         Count=Math.Max(1,sqlite3_column_int(query,13)),Minimum=Number(query,14),Maximum=Number(query,15),Context=context,
-                        BeforeLevel=Number(query,17),AfterLevel=Number(query,18) };
+                        BeforeLevel=Number(query,17),AfterLevel=Number(query,18),Labels=(AudioChange.GeneratedLabel)sqlite3_column_int(query,19) };
                     if (!item.Minimum.HasValue && item.Count == 1)
                     {
                         var before = Percentage(item.Before); var after = Percentage(item.After);
@@ -423,7 +428,7 @@ namespace SoundDesk
         void Save(Log log)
         {
             if (log.Dirty.Count == 0) return;
-            var stmt = Prepare("INSERT INTO " + log.Table + " (" + Fields + ") VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+            var stmt = Prepare("INSERT INTO " + log.Table + " (" + Fields + ") VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
             try
             {
                 foreach (var e in log.Dirty.Values)
@@ -435,7 +440,7 @@ namespace SoundDesk
                     Bind(stmt,13,e.EndTime.ToString("o",CultureInfo.InvariantCulture)); Check(sqlite3_bind_int(stmt,14,e.Count));
                     Bind(stmt,15,e.Minimum); Bind(stmt,16,e.Maximum);
                     Bind(stmt,17,e.Context == Guid.Empty ? "" : e.Context.ToString("D"));
-                    Bind(stmt,18,e.BeforeLevel); Bind(stmt,19,e.AfterLevel);
+                    Bind(stmt,18,e.BeforeLevel); Bind(stmt,19,e.AfterLevel); Check(sqlite3_bind_int(stmt,20,(int)e.Labels));
                     int rc = sqlite3_step(stmt); if (rc != 101) Check(rc);
                     Check(sqlite3_reset(stmt));
                 }
@@ -445,7 +450,7 @@ namespace SoundDesk
         }
         void Check(int code)
         {
-            if (code != 0) throw new IOException(db == IntPtr.Zero ? "无法打开本地记录库。" : ReadUtf8(sqlite3_errmsg(db)));
+            if (code != 0) throw new IOException(db == IntPtr.Zero ? L.T("无法打开本地记录库。", "Couldn’t open the local history database.") : ReadUtf8(sqlite3_errmsg(db)));
         }
         IntPtr Prepare(string sql)
         {

@@ -49,29 +49,29 @@ namespace SoundDesk
             readStatus.Margin = new Thickness(0,5,0,0);
             readStatus.TextWrapping = TextWrapping.Wrap;
             SetDock(readStatus,Dock.Bottom); top.Children.Add(readStatus);
-            refresh = Surface.Button("刷新", RefreshNow);
-            refreshFeedback = new RefreshFeedback(refresh,readStatus,"读取设备列表、当前设备和各个应用的音量");
-            Surface.Accessible(refresh, "刷新音量调节");
+            refresh = Surface.Button(L.T("刷新", "Refresh"), RefreshNow);
+            refreshFeedback = new RefreshFeedback(refresh,readStatus,L.T("读取设备列表、当前设备和各个应用的音量", "Reload the device list and current device and app volumes"));
+            Surface.Accessible(refresh, L.T("刷新音量调节", "Refresh volume mixer"));
             refresh.VerticalAlignment = VerticalAlignment.Center;
             SetDock(refresh,Dock.Right); top.Children.Add(refresh);
-            top.Children.Add(Surface.Text("音量调节", 24, Surface.Ink, FontWeights.SemiBold));
+            top.Children.Add(Surface.Text(L.T("音量调节", "Volume mixer"), 24, Surface.Ink, FontWeights.SemiBold));
             DockPanel.SetDock(top, Dock.Top);
             Children.Add(top);
 
             var body = new StackPanel();
             var deviceCard = new StackPanel { Margin = new Thickness(20,16,20,16) };
-            deviceCard.Children.Add(Surface.Text("音频设备", 16, Surface.Ink, FontWeights.SemiBold));
+            deviceCard.Children.Add(Surface.Text(L.T("音频设备", "Audio device"), 16, Surface.Ink, FontWeights.SemiBold));
             var controller = Surface.Columns(Surface.Px(52), Surface.Star(1.05), Surface.Px(39), Surface.Star(), Surface.Px(49));
             controller.Margin = new Thickness(0,16,0,0);
             var tile = Surface.Tile("device", 43, 26, Surface.Header, Surface.Muted);
             tile.HorizontalAlignment = HorizontalAlignment.Left;
             Surface.Put(controller, tile, 0);
             var deviceArea = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            deviceArea.Children.Add(Surface.Label("当前设备", 12));
+            deviceArea.Children.Add(Surface.Label(L.T("当前设备", "Selected device"), 12));
             devices.Margin = new Thickness(0,4,0,0);
-            devices.DisplayMemberPath = "Name"; devices.SelectedValuePath = "Id";
-            devices.ToolTip = "选择要调节的播放或录音设备";
-            Surface.Accessible(devices, "当前音频设备");
+            devices.DisplayMemberPath = "DisplayName"; devices.SelectedValuePath = "Id";
+            devices.ToolTip = L.T("选择要调节的播放或录音设备", "Choose a playback or recording device");
+            Surface.Accessible(devices, L.T("当前音频设备", "Selected audio device"));
             devices.SelectionChanged += delegate
             {
                 if (selecting || devices.SelectedValue == null) return;
@@ -79,14 +79,14 @@ namespace SoundDesk
                 requestedDevice = (string)devices.SelectedValue;
                 Notice(writeIssue, null);
                 generation++;
-                ClearControls("正在读取应用音量…");
+                ClearControls(L.T("正在读取应用音量…", "Reading app volumes…"));
                 Reload();
             };
             deviceArea.Children.Add(devices);
             Surface.Put(controller, deviceArea, 1);
             Surface.Put(controller, new Border { Width=1, Background=Surface.Brush(Surface.Divider), Margin=new Thickness(0,1,0,1) }, 2);
             var masterColumn = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            masterColumn.Children.Add(Surface.Label("设备主音量", 12));
+            masterColumn.Children.Add(Surface.Label(L.T("设备主音量", "Device volume"), 12));
             masterColumn.Children.Add(masterHost);
             Surface.Put(controller, masterColumn, 3);
             masterMute = Surface.Button("", delegate
@@ -95,7 +95,7 @@ namespace SoundDesk
                 var target = loadedDevice;
                 bool desired = !masterMuted;
                 ShowMasterMute(desired);
-                Write(target, "设备静音", () => AudioEngine.SetMasterMute(target, desired));
+                Write(target, L.T("设备静音", "Mute device"), () => AudioEngine.SetMasterMute(target, desired));
             });
             masterMute.Width = 32; masterMute.Padding = new Thickness(4);
             masterMute.HorizontalAlignment = HorizontalAlignment.Right;
@@ -129,19 +129,19 @@ namespace SoundDesk
             var list = new StackPanel();
             var toolbar = Surface.Columns(GridLength.Auto, Surface.Star(), Surface.Px(200));
             toolbar.Margin = new Thickness(20,14,20,14);
-            Surface.Put(toolbar, Surface.Text("应用音量", 16, Surface.Ink, FontWeights.SemiBold), 0);
+            Surface.Put(toolbar, Surface.Text(L.T("应用音量", "App volumes"), 16, Surface.Ink, FontWeights.SemiBold), 0);
             count.Margin = new Thickness(10,0,0,0);
             Surface.Put(toolbar, count, 1);
-            search.ToolTip = "输入应用名称、窗口标题或进程编号";
-            Surface.Accessible(search, "搜索应用或窗口");
+            search.ToolTip = L.T("输入应用名称、窗口标题或进程编号", "Enter an app name, window title, or process ID");
+            Surface.Accessible(search, L.T("搜索应用或窗口", "Search apps or windows"));
             search.TextChanged += delegate { Filter(); };
-            Surface.Put(toolbar, Surface.SearchBox(search,"搜索应用或窗口",true), 2);
+            Surface.Put(toolbar, Surface.SearchBox(search,L.T("搜索应用或窗口", "Search apps or windows"),true), 2);
             sessionHeader.Children.Add(toolbar);
             var heads = SessionRow.TableGrid(); heads.Height = 34; heads.Margin = new Thickness(14,0,16,0);
-            var appHead = Surface.Label("应用 / 窗口", 12); appHead.Margin = new Thickness(18,0,0,0);
-            Surface.Put(heads, appHead, 0); Surface.Put(heads, Surface.Label("状态",12), 1);
-            Surface.Put(heads, Surface.Label("音量",12), 2);
-            var muteHead = Surface.Label("静音",12); muteHead.HorizontalAlignment = HorizontalAlignment.Right;
+            var appHead = Surface.Label(L.T("应用 / 窗口", "App / window"), 12); appHead.Margin = new Thickness(18,0,0,0);
+            Surface.Put(heads, appHead, 0); Surface.Put(heads, Surface.Label(L.T("状态", "Status"),12), 1);
+            Surface.Put(heads, Surface.Label(L.T("音量", "Volume"),12), 2);
+            var muteHead = Surface.Label(L.T("静音", "Mute"),12); muteHead.HorizontalAlignment = HorizontalAlignment.Right;
             Surface.Put(heads, muteHead, 3);
             sessionHeader.Children.Add(new Border { Background = Surface.Brush(Surface.Header), Child = heads });
             list.Children.Add(sessionHeader);
@@ -152,7 +152,7 @@ namespace SoundDesk
             Children.Add(new BackTop(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false }));
             ShowMasterMute(false);
-            ClearControls("正在读取应用音量…");
+            ClearControls(L.T("正在读取应用音量…", "Reading app volumes…"));
             clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             clock.Tick += delegate { if (IsVisible && writing == 0 && !reading) Reload(); };
             Loaded += delegate { clock.Start(); Reload(); };
@@ -164,7 +164,7 @@ namespace SoundDesk
             masterMuted = value;
             masterMute.Content = Surface.Icon(value ? "mute" : "speaker", 17, value ? Surface.Ink : Surface.Muted);
             masterMute.Background = Surface.Brush(value ? Surface.Selected : Surface.Panel);
-            masterMute.ToolTip = value ? "取消设备静音" : "设备静音";
+            masterMute.ToolTip = value ? L.T("取消设备静音", "Unmute device") : L.T("设备静音", "Mute device");
             Surface.Accessible(masterMute, (string)masterMute.ToolTip);
         }
         static void Notice(TextBlock text, string message)
@@ -188,6 +188,12 @@ namespace SoundDesk
             Notice(writeIssue, null);
             Reload();
         }
+        internal void RestoreSelection(LivePage previous)
+        {
+            requestedDevice = previous.requestedDevice;
+            search.Text = previous.search.Text;
+        }
+
         internal void SelectDevice(string id, string sessionId = null)
         {
             if (String.IsNullOrEmpty(id)) return;
@@ -197,7 +203,7 @@ namespace SoundDesk
             generation++;
             requestedDevice = id;
             Notice(writeIssue, null);
-            ClearControls("正在读取应用音量…");
+            ClearControls(L.T("正在读取应用音量…", "Reading app volumes…"));
             if (IsLoaded) Reload();
         }
         internal void NotifyChange()
@@ -209,9 +215,9 @@ namespace SoundDesk
             int count = channelControls.Count;
             if (count == 0 && channelMotion.Expanded) channelMotion.SetExpanded(false,false);
             channelToggle.Visibility = count == 0 ? Visibility.Collapsed : Visibility.Visible;
-            string caption = "分声道调节（" + count + " 声道）";
+            string caption = L.F("分声道调节（{0} 声道）", count == 1 ? "Channel controls ({0} channel)" : "Channel controls ({0} channels)", count);
             channelCaption.Text = caption;
-            channelToggle.ToolTip = channelMotion.Expanded ? "收起分声道调节" : "展开分声道调节";
+            channelToggle.ToolTip = channelMotion.Expanded ? L.T("收起分声道调节", "Hide channel controls") : L.T("展开分声道调节", "Show channel controls");
             Surface.Accessible(channelToggle, caption);
         }
         void ToggleChannels()
@@ -228,11 +234,12 @@ namespace SoundDesk
                 for (int i = 0; i < values.Length; i++)
                 {
                     int channel = i;
-                    string name = values.Length == 2 ? (i == 0 ? "左声道" : "右声道") : "声道 " + (i + 1);
-                    var row = Surface.Columns(Surface.Px(74),Surface.Star());
+                    string name = LiveModel.ChannelName(i, values.Length);
+                    var row = Surface.Columns(Surface.Px(L.English ? 98 : 74),Surface.Star());
                     row.Margin = new Thickness(8,4,0,0);
                     Surface.Put(row, Surface.Label(name),0);
-                    var control = new VolumeLine("设备" + name, value => Write(id, "设备" + name,
+                    string deviceChannel = L.F("设备{0}", "Device: {0}", name);
+                    var control = new VolumeLine(deviceChannel, value => Write(id, deviceChannel,
                         () => AudioEngine.SetDeviceChannelVolume(id,channel,value)));
                     Surface.Put(row,control,1); channelControls.Add(control); deviceChannels.Children.Add(row);
                 }
@@ -249,7 +256,7 @@ namespace SoundDesk
             catch (Exception ex)
             {
                 if (target == requestedDevice)
-                    Notice(writeIssue, description + "更改失败。请检查设备是否已连接、应用是否仍在运行，然后重试。" + ex.Message);
+                    Notice(writeIssue, L.F("{0}更改失败。请检查设备是否已连接、应用是否仍在运行，然后重试。{1}", "Couldn't change {0}. Check that the device is connected and the app is still running, then try again. {1}", description, ex.Message));
             }
             finally { writing--; if (writing == 0 && IsLoaded) Reload(); }
         }
@@ -292,11 +299,11 @@ namespace SoundDesk
                 ApplySnapshot(snapshot);
                 if (manual != 0)
                 {
-                    string message = "已刷新 " + snapshot.Devices.Count + " 台音频设备";
-                    if (snapshot.Error != null) message += "，当前设备读取失败";
-                    if (snapshot.State != null) message += "，当前设备有 " + snapshot.State.Sessions.Count + " 项应用音量";
+                    string message = L.F("已刷新 {0} 台音频设备", "Audio devices refreshed: {0}", snapshot.Devices.Count);
+                    if (snapshot.Error != null) message += L.T("，当前设备读取失败", ". Couldn't read the selected device");
+                    if (snapshot.State != null) message += L.F("，当前设备有 {0} 项应用音量", ". App volumes on this device: {0}", snapshot.State.Sessions.Count);
                     if (snapshot.State != null && snapshot.State.UnavailableSessionCount > 0)
-                        message += "，另有 " + snapshot.State.UnavailableSessionCount + " 项暂时无法读取";
+                        message += L.F("，另有 {0} 项暂时无法读取", ". Temporarily unavailable: {0}", snapshot.State.UnavailableSessionCount);
                     refreshFeedback.Finish(manual,message,snapshot.Error == null);
                 }
             }
@@ -304,9 +311,9 @@ namespace SoundDesk
             {
                 if (ticket == generation && IsLoaded)
                 {
-                    showSync(null,"音频服务不可用"); ClearControls("无法读取应用音量");
-                    if (manual != 0) refreshFeedback.Finish(manual,"刷新失败，无法读取音频设备", false);
-                    Notice(readIssue, "读取失败，可按 F5 重试。" + ex.Message);
+                    showSync(null,L.T("音频服务不可用", "Audio service unavailable")); ClearControls(L.T("无法读取应用音量", "Couldn't read app volumes"));
+                    if (manual != 0) refreshFeedback.Finish(manual,L.T("刷新失败，无法读取音频设备", "Refresh failed. Couldn't read audio devices."), false);
+                    Notice(readIssue, L.T("读取失败，可按 F5 重试。", "Couldn't read the data. Press F5 to try again. ") + ex.Message);
                     selecting = true;
                     try { devices.ItemsSource = null; }
                     finally { selecting = false; }
@@ -325,8 +332,8 @@ namespace SoundDesk
             try
             {
                 var previous = devices.ItemsSource as List<DeviceInfo>;
-                bool changed = previous == null || !previous.Select(d => new { d.Id, d.Name, d.IsDefault })
-                    .SequenceEqual(snap.Devices.Select(d => new { d.Id, d.Name, d.IsDefault }));
+                bool changed = previous == null || !previous.Select(d => new { d.Id, d.DisplayName, d.IsDefault })
+                    .SequenceEqual(snap.Devices.Select(d => new { d.Id, d.DisplayName, d.IsDefault }));
                 if (changed) devices.ItemsSource = snap.Devices;
                 devices.SelectedValue = snap.Id;
             }
@@ -334,8 +341,8 @@ namespace SoundDesk
             Notice(readIssue, snap.Error);
             if (snap.State == null)
             {
-                ClearControls(snap.Error != null ? "无法读取这台设备上的应用音量，请切换设备或刷新。" : "未检测到音频设备");
-                showSync(null,snap.Error == null ? "等待音频设备" : "读取失败");
+                ClearControls(snap.Error != null ? L.T("无法读取这台设备上的应用音量，请切换设备或刷新。", "Couldn't read app volumes on this device. Choose another device or refresh.") : L.T("未检测到音频设备", "No audio devices found"));
+                showSync(null,snap.Error == null ? L.T("等待音频设备", "Waiting for an audio device") : L.T("读取失败", "Couldn't read audio data"));
                 return;
             }
             if (loadedDevice != snap.Id)
@@ -344,7 +351,7 @@ namespace SoundDesk
                 ClearControls("");
                 loadedDevice = snap.Id;
                 var target = snap.Id;
-                master = new VolumeLine("设备主音量", value => Write(target, "设备主音量", () => AudioEngine.SetMasterVolume(target, value)));
+                master = new VolumeLine(L.T("设备主音量", "Device volume"), value => Write(target, L.T("设备主音量", "Device volume"), () => AudioEngine.SetMasterVolume(target, value)));
                 masterHost.Children.Add(master);
             }
             masterMute.IsEnabled = true; master.Sync(snap.State.MasterVolume); ShowMasterMute(snap.State.MasterMuted);
@@ -357,7 +364,7 @@ namespace SoundDesk
                 rows.Children.Remove(sessionRows[old]); sessionRows.Remove(old);
             }
             bool isCapture = snap.Devices.Any(d => d.Id == snap.Id && d.IsCapture);
-            foreach (var session in sessions.OrderBy(s => s.IsSystemSounds).ThenBy(s => s.Name).ThenBy(s => s.ProcessId))
+            foreach (var session in sessions.OrderBy(s => s.IsSystemSounds).ThenBy(s => s.DisplayName).ThenBy(s => s.ProcessId))
             {
                 SessionRow row;
                 if (!sessionRows.TryGetValue(session.Id, out row))
@@ -376,13 +383,13 @@ namespace SoundDesk
             {
                 SessionRow targetRow;
                 if (sessionRows.TryGetValue(requestedSession, out targetRow)) targetRow.Reveal();
-                else Notice(readIssue, "所选的音量项已关闭。下方列出这台设备上仍可调节的应用。");
+                else Notice(readIssue, L.T("所选的音量项已关闭。下方列出这台设备上仍可调节的应用。", "The selected app volume is no longer available. You can still adjust the apps listed below."));
                 requestedSession = null;
             }
             string problem=null;
             if (snap.State.UnavailableSessionCount > 0) {
-                problem=snap.State.UnavailableSessionCount + " 项应用音量暂时无法读取";
-                Notice(readIssue, "另有 " + problem + "。");
+                problem=L.F("{0} 项应用音量暂时无法读取", "App volumes temporarily unavailable: {0}", snap.State.UnavailableSessionCount);
+                Notice(readIssue, L.F("另有 {0}。", "{0}.", problem));
             }
             showSync(DateTime.Now,problem);
         }
@@ -393,7 +400,7 @@ namespace SoundDesk
             foreach (var s in sessions)
             {
                 string[] titles;
-                bool match = LiveModel.Matches(search.Text, s.Name, s.ProcessName, s.WindowTitle, s.ProcessId.ToString())
+                bool match = LiveModel.Matches(search.Text, s.DisplayName, s.ProcessName, s.WindowTitle, s.ProcessId.ToString())
                     || (windows.TryGetValue(s.ProcessId, out titles) && LiveModel.Matches(search.Text, titles));
                 sessionRows[s.Id].Visibility = match ? Visibility.Visible : Visibility.Collapsed;
             }
@@ -403,9 +410,9 @@ namespace SoundDesk
                 row.SetAlternate((visible % 2) != 0);
                 visible++;
             }
-            count.Text = String.IsNullOrWhiteSpace(search.Text) ? sessions.Count + " 项" : visible + " / " + sessions.Count;
+            count.Text = String.IsNullOrWhiteSpace(search.Text) ? L.F("{0} 项", sessions.Count == 1 ? "{0} item" : "{0} items", sessions.Count) : visible + " / " + sessions.Count;
             empty.Visibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
-            empty.Text = sessions.Count == 0 ? "这台设备上暂无应用音量可调" : "没有找到匹配的应用或窗口";
+            empty.Text = sessions.Count == 0 ? L.T("这台设备上暂无应用音量可调", "No app volumes are available on this device") : L.T("没有找到匹配的应用或窗口", "No matching apps or windows");
         }
     }
 }

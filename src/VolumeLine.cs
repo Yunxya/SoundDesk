@@ -31,7 +31,7 @@ namespace SoundDesk
                 IsMoveToPointEnabled = true, IsSnapToTickEnabled = true, TickFrequency = 1 };
             Surface.Accessible(slider, name);
             Surface.Put(this, slider, 0);
-            inputHint = name + "，可输入 0 到 100 的数值，按 Enter 应用。";
+            inputHint = L.F("{0}，可输入 0 到 100 的数值，按 Enter 应用。", "{0}. Enter a number from 0 to 100 and press Enter to apply.", name);
             field = new Border { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             field.SetResourceReference(StyleProperty, "PercentField");
             var content = Surface.Columns(Surface.Star(), Surface.Px(19));
@@ -40,7 +40,7 @@ namespace SoundDesk
                 VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(2, 0, 2, 0),
                 BorderThickness = new Thickness(0), Background = Brushes.Transparent,
                 MinHeight = 28, ToolTip = inputHint };
-            Surface.Accessible(number, name + "百分比");
+            Surface.Accessible(number, L.F("{0}百分比", "{0} percent", name));
             Surface.Put(content, number, 0);
             var unit = Surface.Label("%", 12);
             unit.HorizontalAlignment = HorizontalAlignment.Center;
@@ -93,7 +93,7 @@ namespace SoundDesk
         RepeatButton StepButton(string name, int direction)
         {
             var button = new RepeatButton { Focusable = false, IsTabStop = false,
-                ToolTip = direction > 0 ? "增加 1%" : "减少 1%", Delay = 450, Interval = 110 };
+                ToolTip = direction > 0 ? L.T("增加 1%", "Increase by 1%") : L.T("减少 1%", "Decrease by 1%"), Delay = 450, Interval = 110 };
             button.SetResourceReference(StyleProperty, "NumberStep");
             var icon = Surface.Icon("down", 10, Surface.Muted);
             if (direction > 0) { icon.RenderTransformOrigin = new Point(.5,.5); icon.RenderTransform = new RotateTransform(180); }
@@ -120,7 +120,7 @@ namespace SoundDesk
         void SetError(bool invalid)
         {
             field.Tag = invalid ? "InvalidPercent" : null;
-            number.ToolTip = invalid ? "请输入 0 到 100 之间的数字，例如 21 或 12.59。" : inputHint;
+            number.ToolTip = invalid ? L.T("请输入 0 到 100 之间的数字，例如 21 或 12.59。", "Enter a number from 0 to 100, such as 21 or 12.59.") : inputHint;
             System.Windows.Automation.AutomationProperties.SetHelpText(number, (string)number.ToolTip);
         }
         void DisplayNumber(double value)

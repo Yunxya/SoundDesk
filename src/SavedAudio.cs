@@ -76,7 +76,7 @@ namespace SoundDesk
 
         internal static void PutPercent(byte[] bytes, int offset, double percent)
         {
-            if (!(percent >= 0 && percent <= 100)) throw new ArgumentOutOfRangeException("percent", "音量须在 0% 到 100% 之间。");
+            if (!(percent >= 0 && percent <= 100)) throw new ArgumentOutOfRangeException("percent", L.T("音量须在 0% 到 100% 之间。", "Volume must be between 0% and 100%."));
             Buffer.BlockCopy(BitConverter.GetBytes((float)(percent / 100)), 0, bytes, offset, 4);
         }
     }
@@ -106,15 +106,15 @@ namespace SoundDesk
 
         internal byte[] Pack()
         {
-            if (!IsKnown) throw new InvalidDataException("目前只能查看这种格式的音量记录。");
+            if (!IsKnown) throw new InvalidDataException(L.T("目前只能查看这种格式的音量记录。", "This saved volume format is read-only."));
             return Master.Concat(Channels).Concat(Mute).ToArray();
         }
 
         internal static SavedValues Unpack(byte[] saved)
         {
-            if (saved == null || saved.Length != 80) throw new InvalidDataException("找不到可用的备份。");
+            if (saved == null || saved.Length != 80) throw new InvalidDataException(L.T("找不到可用的备份。", "No usable backup was found."));
             var values = new SavedValues(saved.Take(24).ToArray(), saved.Skip(24).Take(32).ToArray(), saved.Skip(56).ToArray());
-            if (!values.IsKnown) throw new InvalidDataException("备份格式无法验证。");
+            if (!values.IsKnown) throw new InvalidDataException(L.T("备份格式无法验证。", "The backup format could not be verified."));
             return values;
         }
 
@@ -198,7 +198,7 @@ namespace SoundDesk
                             var id = entry.GetValue("", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
                             if (String.IsNullOrEmpty(id)) continue;
                             var row = Describe(key, id, SavedValues.Read(props), running, deviceLabels);
-                            if (row.CanEdit && backupAccessDenied) row.ReadOnlyReason = "当前账户无法读取音量备份，仅支持查看。";
+                            if (row.CanEdit && backupAccessDenied) row.ReadOnlyReason = L.T("当前账户无法读取音量备份，仅支持查看。", "This account cannot read the volume backup. The entry is read-only.");
                             if (row.CanEdit && backups != null)
                             {
                                 var backup = backups.GetValue(BackupName(row)) as byte[];
@@ -231,18 +231,18 @@ namespace SoundDesk
                 processName = name.Substring(0, name.Length - 4);
             string label;
             if (!labels.TryGetValue(HardwareFamily(device), out label) || String.IsNullOrEmpty(label))
-                label = String.IsNullOrEmpty(device) ? "未识别设备" : device;
-            else if (device.IndexOf("bthenum#", StringComparison.OrdinalIgnoreCase) >= 0) label += " · 蓝牙";
+                label = String.IsNullOrEmpty(device) ? L.T("未识别设备", "Unknown device") : device;
+            else if (device.IndexOf("bthenum#", StringComparison.OrdinalIgnoreCase) >= 0) label += L.T(" · 蓝牙", " · Bluetooth");
             else if (device.IndexOf("usb#", StringComparison.OrdinalIgnoreCase) >= 0) label += " · USB";
             return new SavedRecord
             {
                 Key = key, Identity = identity, DeviceName = label, DeviceId = device, AppPath = app, ProcessName = processName,
-                Name = app == "#" ? "系统声音" : String.IsNullOrEmpty(name) ? "未识别应用" : name,
+                Name = app == "#" ? L.T("系统声音", "System sounds") : String.IsNullOrEmpty(name) ? L.T("未识别应用", "Unknown app") : name,
                 Values = values, Volume = SavedFormat.ReadVolume(values.Master), Muted = SavedFormat.ReadMute(values.Mute),
                 Left = SavedFormat.ReadChannel(values.Channels, 0), Right = SavedFormat.ReadChannel(values.Channels, 1),
-                ReadOnlyReason = !values.IsKnown ? "目前只能查看这种格式的音量记录。" :
-                    processName == null ? "无法确定这条记录属于哪个应用，只能查看。" :
-                    running.Contains(processName) ? "请先彻底退出这个应用，再刷新页面修改默认音量。" : ""
+                ReadOnlyReason = !values.IsKnown ? L.T("目前只能查看这种格式的音量记录。", "This saved volume format is read-only.") :
+                    processName == null ? L.T("无法确定这条记录属于哪个应用，只能查看。", "The app could not be identified. This entry is read-only.") :
+                    running.Contains(processName) ? L.T("请先彻底退出这个应用，再刷新页面修改默认音量。", "Quit the app completely, then refresh this page to edit its saved volume.") : ""
             };
         }
 
@@ -299,7 +299,7 @@ namespace SoundDesk
         {
             var processes = Process.GetProcessesByName(processName);
             foreach (var process in processes) process.Dispose();
-            if (processes.Length != 0) throw new InvalidOperationException("应用正在运行。请彻底退出后刷新「默认音量」。");
+            if (processes.Length != 0) throw new InvalidOperationException(L.T("应用正在运行。请彻底退出后刷新「默认音量」。", "The app is running. Quit it completely, then refresh Saved volumes."));
         }
 
         internal static void Change(string path, string undoPath, SavedRecord row, SavedValues next)
@@ -315,20 +315,20 @@ namespace SoundDesk
             {
                 if (!String.Equals(identity.GetValue("") as string, row.Identity, StringComparison.Ordinal) ||
                     !SavedValues.Read(props).Pack().SequenceEqual(before))
-                    throw new InvalidOperationException("Windows 已更新这条记录。请刷新后再试。");
+                    throw new InvalidOperationException(L.T("Windows 已更新这条记录。请刷新后再试。", "Windows updated this entry. Refresh and try again."));
                 if (next != null && next.Pack().SequenceEqual(before)) return;
                 using (var undo = tx.Open(undoPath, true, next != null))
                 {
                     if (next == null)
                     {
                         var backup = undo.GetValue(backupName) as byte[];
-                        if (!BackupMatches(backup, before)) throw new InvalidOperationException("当前值与上次写入不一致，无法撤销。");
+                        if (!BackupMatches(backup, before)) throw new InvalidOperationException(L.T("当前值与上次写入不一致，无法撤销。", "The saved volume has changed since the last edit. The backup cannot be restored."));
                         next = SavedValues.Unpack(backup.Take(80).ToArray());
                         undo.DeleteValue(backupName);
                     }
                     else undo.SetValue(backupName, before.Concat(next.Pack()).ToArray(), RegistryValueKind.Binary);
                     next.WriteChanges(props, row.Values);
-                    if (!SavedValues.Read(props).Pack().SequenceEqual(next.Pack())) throw new IOException("未能确认音量已保存，请刷新后检查。");
+                    if (!SavedValues.Read(props).Pack().SequenceEqual(next.Pack())) throw new IOException(L.T("未能确认音量已保存，请刷新后检查。", "Couldn’t confirm that the volume was saved. Refresh to check."));
                     EnsureExited(row.ProcessName);
                 }
                 tx.Commit();
@@ -366,7 +366,7 @@ namespace SoundDesk
             if (result != 0)
             {
                 if (key != null) key.Dispose();
-                throw new Win32Exception(result, "暂时无法修改这条音量记录。请刷新后重试。" + " (" + result + ")");
+                throw new Win32Exception(result, L.T("暂时无法修改这条音量记录。请刷新后重试。", "Couldn’t update this volume entry. Refresh and try again.") + " (" + result + ")");
             }
             try { return RegistryKey.FromHandle(key); }
             catch { key.Dispose(); throw; }

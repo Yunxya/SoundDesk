@@ -12,6 +12,8 @@ namespace SoundDesk
     {
         public string Id { get; internal set; }
         public string Name { get; internal set; }
+        internal bool IsUnnamed { get; set; }
+        public string DisplayName { get { return IsUnnamed ? L.T("未命名音频设备", "Unnamed audio device") : Name; } }
         public bool IsDefault { get; internal set; }
         public bool IsCapture { get; internal set; }
         public override string ToString() { return Name; }
@@ -36,6 +38,8 @@ namespace SoundDesk
         public string WindowTitle { get; internal set; }
         public int ProcessId { get; internal set; }
         public bool IsSharedAcrossProcesses { get; internal set; }
+        internal bool IsUnknown { get; set; }
+        public string DisplayName { get { return IsSystemSounds ? L.T("系统声音", "System sounds") : IsUnknown ? L.T("未识别应用", "Unknown app") : Name; } }
         public bool IsSystemSounds { get; internal set; }
         public bool IsActive { get; internal set; }
         public bool Muted { get; internal set; }
@@ -106,8 +110,10 @@ namespace SoundDesk
                             collection.Item(index, out device);
                             string id;
                             item.Keep(device).GetId(out id);
+                            string name = GetFriendlyName(device);
+                            bool unnamed = String.IsNullOrWhiteSpace(name);
                             result.Add(new DeviceInfo {
-                                Id = id, Name = GetFriendlyName(device), IsCapture = flow == 1,
+                                Id = id, Name = unnamed ? "未命名音频设备" : name, IsUnnamed = unnamed, IsCapture = flow == 1,
                                 IsDefault = String.Equals(id, defaultId, StringComparison.OrdinalIgnoreCase)
                             });
                         }
@@ -128,8 +134,7 @@ namespace SoundDesk
                 scope.Keep(store).GetValue(ref key, out value);
                 try
                 {
-                    string name = value.Type == 31 ? Marshal.PtrToStringUni(value.Data) : null;
-                    return String.IsNullOrWhiteSpace(name) ? "未命名音频设备" : name;
+                    return value.Type == 31 ? Marshal.PtrToStringUni(value.Data) : null;
                 }
                 finally { PropVariantClear(ref value); }
             }
@@ -213,7 +218,10 @@ namespace SoundDesk
             else if (!String.IsNullOrWhiteSpace(displayName) && !displayName.StartsWith("@", StringComparison.Ordinal))
                 info.Name = displayName;
             else if (String.IsNullOrWhiteSpace(info.Name))
-                info.Name = String.IsNullOrWhiteSpace(info.ProcessName) ? "未识别应用" : info.ProcessName;
+            {
+                info.IsUnknown = String.IsNullOrWhiteSpace(info.ProcessName);
+                info.Name = info.IsUnknown ? "未识别应用" : info.ProcessName;
+            }
             return info;
         }
 
@@ -349,7 +357,7 @@ namespace SoundDesk
             float scalar = ToScalar(value);
             ChangeSession(deviceId, sessionId, delegate(object session) {
                 var channels = session as IChannelAudioVolume;
-                if (channels == null) throw new InvalidOperationException("此项不支持分声道调节。");
+                if (channels == null) throw new InvalidOperationException(L.T("此项不支持分声道调节。", "Separate channel controls are unavailable."));
                 int count;
                 Marshal.ThrowExceptionForHR(channels.GetChannelCount(out count));
                 if (channel < 0 || channel >= count) throw new ArgumentOutOfRangeException("channel");
@@ -359,7 +367,7 @@ namespace SoundDesk
 
         private static void ChangeSession(string deviceId, string sessionId, Action<object> apply)
         {
-            if (String.IsNullOrWhiteSpace(sessionId)) throw new ArgumentException("请先选择要调节的应用。", "sessionId");
+            if (String.IsNullOrWhiteSpace(sessionId)) throw new ArgumentException(L.T("请先选择要调节的应用。", "Select an app to adjust."), "sessionId");
             WithDevice(deviceId, delegate(IMMDevice device, ComScope scope) {
                 var sessions = GetSessionEnumerator(device, scope);
                 int count;
@@ -391,21 +399,21 @@ namespace SoundDesk
                         return true;
                     }
                 }
-                throw new InvalidOperationException(unreadable ? "部分应用音量暂时无法读取，请刷新后重试。"
-                    : "这个音量项已关闭，请刷新应用列表。");
+                throw new InvalidOperationException(unreadable ? L.T("部分应用音量暂时无法读取，请刷新后重试。", "Some app volumes are unavailable. Refresh and try again.")
+                    : L.T("这个音量项已关闭，请刷新应用列表。", "This audio session has closed. Refresh the app list."));
             });
         }
 
         private static float ToScalar(double value)
         {
             if (Double.IsNaN(value) || value < 0 || value > 100)
-                throw new ArgumentOutOfRangeException("value", "音量范围为 0 至 100。");
+                throw new ArgumentOutOfRangeException("value", L.T("音量范围为 0 至 100。", "Volume must be between 0 and 100."));
             return (float)(value / 100.0);
         }
 
         private static T WithDevice<T>(string id, Func<IMMDevice, ComScope, T> use)
         {
-            if (String.IsNullOrWhiteSpace(id)) throw new ArgumentException("请先选择音频设备。", "id");
+            if (String.IsNullOrWhiteSpace(id)) throw new ArgumentException(L.T("请先选择音频设备。", "Select an audio device."), "id");
             lock (Sync)
             {
                 using (var scope = new ComScope())
@@ -417,13 +425,13 @@ namespace SoundDesk
                         enumerator.GetDevice(id, out device);
                         int state;
                         scope.Keep(device).GetState(out state);
-                        if ((state & DeviceActive) == 0) throw new InvalidOperationException("这台音频设备已断开或停用。");
+                        if ((state & DeviceActive) == 0) throw new InvalidOperationException(L.T("这台音频设备已断开或停用。", "This audio device is disconnected or disabled."));
                         return use(device, scope);
                     }
                     catch (COMException e)
                     {
                         if (e.ErrorCode == EndpointNotFound || e.ErrorCode == DeviceInvalidated)
-                            throw new InvalidOperationException("Windows 找不到所选的音频设备，请刷新设备列表。", e);
+                            throw new InvalidOperationException(L.T("Windows 找不到所选的音频设备，请刷新设备列表。", "Windows couldn't find the selected audio device. Refresh the device list."), e);
                         throw;
                     }
                 }

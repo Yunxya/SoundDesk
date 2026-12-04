@@ -68,14 +68,14 @@ namespace SoundDesk
             status = Surface.Label("");
             state.Children.Add(status);
             Surface.Put(grid, state, 1);
-            volume = new VolumeLine(session.Name + " 音量", value => write(title.Text + " · 应用音量", () => AudioEngine.SetSessionVolume(device, id, value)));
+            volume = new VolumeLine(L.F("{0} 音量", "{0} volume", session.DisplayName), value => write(L.F("{0} · 应用音量", "{0} · app volume", title.Text), () => AudioEngine.SetSessionVolume(device, id, value)));
             Surface.Put(grid, volume, 2);
             mute = new Button { Width = 32, Height = 32, Padding = new Thickness(4), HorizontalAlignment = HorizontalAlignment.Right };
             mute.Click += delegate
             {
                 bool requested = !muted;
                 ShowMute(requested);
-                write(title.Text + " · 静音", () => AudioEngine.SetSessionMute(device, id, requested));
+                write(L.F("{0} · 静音", "{0} · mute", title.Text), () => AudioEngine.SetSessionMute(device, id, requested));
             };
             Surface.Put(grid, mute, 3);
             header = new Border { Background = rowFill, Child = grid };
@@ -107,8 +107,8 @@ namespace SoundDesk
             details.Children.Add(windowSection);
             if (!session.IsSystemSounds && !String.IsNullOrWhiteSpace(session.ProcessName))
             {
-                var saved = Surface.Button("查看默认音量", () => findSaved(session.ProcessName));
-                saved.ToolTip = "查看 Windows 为 " + session.ProcessName + " 记住的音量";
+                var saved = Surface.Button(L.T("查看默认音量", "View saved volumes"), () => findSaved(session.ProcessName));
+                saved.ToolTip = L.F("查看 Windows 为 {0} 记住的音量", "View the volume Windows saved for {0}", session.ProcessName);
                 saved.FontSize = 12; saved.HorizontalAlignment = HorizontalAlignment.Left;
                 saved.Margin = new Thickness(0,5,0,2); details.Children.Add(saved);
             }
@@ -135,7 +135,7 @@ namespace SoundDesk
         }
         void LabelExpansion()
         {
-            string action = disclosure.Expanded ? "收起声道与详情" : "展开声道与详情";
+            string action = disclosure.Expanded ? L.T("收起声道与详情", "Hide channels and details") : L.T("展开声道与详情", "Show channels and details");
             expand.ToolTip = action + " · " + title.Text;
             Surface.Accessible(expand, action + " " + title.Text);
         }
@@ -156,7 +156,7 @@ namespace SoundDesk
             muted = requested;
             mute.Content = Surface.Icon(muted ? "mute" : "speaker", 17, muted ? Surface.Ink : Surface.Muted);
             mute.Background = Surface.Brush(muted ? Surface.Selected : Surface.Panel);
-            mute.ToolTip = muted ? "取消静音" : "静音";
+            mute.ToolTip = muted ? L.T("取消静音", "Unmute") : L.T("静音", "Mute");
             Surface.Accessible(mute, title.Text + " " + mute.ToolTip);
         }
         void TryIcon(string path)
@@ -181,13 +181,13 @@ namespace SoundDesk
         }
         internal void Sync(SessionInfo session)
         {
-            title.Text = session.Name;
+            title.Text = session.DisplayName;
             shared = session.IsSharedAcrossProcesses;
             string detail = !String.IsNullOrWhiteSpace(session.WindowTitle) ? session.WindowTitle : session.ProcessName;
             if (session.IsSystemSounds) detail = "Windows";
-            else if (String.IsNullOrWhiteSpace(detail) || String.Equals(detail, session.Name, StringComparison.OrdinalIgnoreCase))
+            else if (String.IsNullOrWhiteSpace(detail) || String.Equals(detail, session.DisplayName, StringComparison.OrdinalIgnoreCase))
                 detail = "PID " + session.ProcessId;
-            if (shared) detail = "多个程序共用";
+            if (shared) detail = L.T("多个程序共用", "Shared by multiple apps");
             var values = session.Channels ?? new double[0];
             var channelSummary = ChannelSummary(values);
             subtitle.Text = channelSummary ?? detail;
@@ -196,9 +196,9 @@ namespace SoundDesk
                 detail + " · " + session.ProcessName + " · PID " + session.ProcessId : detail;
             subtitle.ToolTip = channelSummary == null ? programDetail : programDetail + "\n" + channelSummary;
             System.Windows.Automation.AutomationProperties.SetHelpText(expand, (string)subtitle.ToolTip);
-            title.ToolTip = shared ? programDetail : session.Name + (session.ProcessId > 0 ? " · PID " + session.ProcessId : "");
+            title.ToolTip = shared ? programDetail : session.DisplayName + (session.ProcessId > 0 ? " · PID " + session.ProcessId : "");
             TryIcon(session.ProcessPath);
-            status.Text = session.IsActive ? (isCapture ? "录音中" : "播放中") : "空闲";
+            status.Text = session.IsActive ? (isCapture ? L.T("录音中", "Recording") : L.T("播放中", "Playing")) : L.T("空闲", "Idle");
             indicator.Background = Surface.Brush(session.IsActive ? "#16B777" : "#929894");
             if (mute.Content == null || muted != session.Muted) ShowMute(session.Muted);
             volume.Sync(session.Volume);
@@ -209,11 +209,11 @@ namespace SoundDesk
                 for (int i = 0; i < values.Length; i++)
                 {
                     int index = i;
-                    string name = values.Length == 2 ? (i == 0 ? "左声道" : "右声道") : "声道 " + (i + 1);
-                    var line = Surface.Columns(Surface.Px(72), Surface.Star());
+                    string name = LiveModel.ChannelName(i, values.Length);
+                    var line = Surface.Columns(Surface.Px(L.English ? 98 : 72), Surface.Star());
                     line.Margin = new Thickness(0,3,0,3);
                     Surface.Put(line, Surface.Label(name), 0);
-                    var control = new VolumeLine(session.Name + " " + name,
+                    var control = new VolumeLine(session.DisplayName + " " + name,
                         value => write(title.Text + " · " + name, () => AudioEngine.SetChannelVolume(device, id, index, value)));
                     Surface.Put(line, control, 1);
                     channelControls.Add(control);
@@ -230,8 +230,8 @@ namespace SoundDesk
             for (int i = 1; i < values.Length; i++)
                 if (values[i] < values[lowest]) lowest = i;
             if (Math.Round(values[lowest], 2) >= 100) return null;
-            if (values.Length == 2) return "左 " + Surface.Percent(values[0]) + " · 右 " + Surface.Percent(values[1]);
-            return "声道 " + (lowest + 1) + " · " + Surface.Percent(values[lowest]);
+            if (values.Length == 2) return L.F("左 {0} · 右 {1}", "Left {0} · Right {1}", Surface.Percent(values[0]), Surface.Percent(values[1]));
+            return L.F("声道 {0} · {1}", "Channel {0} · {1}", lowest + 1, Surface.Percent(values[lowest]));
         }
         internal void ShowWindows(string[] titles)
         {
@@ -239,8 +239,8 @@ namespace SoundDesk
             if (windowTitles.Children.Count > count)
                 windowTitles.Children.RemoveRange(count,windowTitles.Children.Count - count);
             windowSection.Visibility = count > 0 || channelControls.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            windowHeading.Text = count > 0 ? (shared ? "关联程序的窗口（" : "应用窗口（") + count + "）" :
-                channelControls.Count == 0 ? "此项不支持分声道调节。" : "";
+            windowHeading.Text = count > 0 ? (shared ? L.F("关联程序的窗口（{0}）", "Related app windows ({0})", count) : L.F("应用窗口（{0}）", "App windows ({0})", count)) :
+                channelControls.Count == 0 ? L.T("此项不支持分声道调节。", "Separate channel controls are unavailable.") : "";
             for (int i = 0; i < count; i++)
             {
                 if (i == windowTitles.Children.Count)

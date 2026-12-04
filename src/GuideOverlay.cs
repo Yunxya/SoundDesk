@@ -12,15 +12,17 @@ namespace SoundDesk
 {
     internal sealed class GuideOverlay : Canvas
     {
-        static readonly string[] titles = {
-            "选设备，调总音量", "单独调软件音量", "按设备看全部软件", "查音量什么时候变了", "换主题和重看引导"
+        readonly string[] titles = {
+            L.T("选设备，调总音量", "Choose a device"), L.T("单独调软件音量", "Adjust one app"),
+            L.T("按设备看全部软件", "Find apps by device"), L.T("查音量什么时候变了", "Track volume changes"),
+            L.T("换主题和重看引导", "Choose your preferences")
         };
-        static readonly string[] descriptions = {
-            "先选好扬声器、耳机或麦克风。拖动右侧滑块或直接输入数字，就能调节这台设备的总音量。",
-            "找到想调的软件，拖滑块、输数字或点静音。点开软件名还能看到相关窗口。支持分声道的软件也可以单独调左右声道。",
-            "点设备名称，可以展开或收起使用它的软件。想调哪一项，就点那一行右侧的「去调节」。",
-            "连续调音量会合成一条记录，显示从多少调到多少。想看中间的每次变化，先点「开启详细记录」。",
-            "在左下角「设置」里可以切换浅色或深色主题。以后想再看一遍，点「重看新手引导」。"
+        readonly string[] descriptions = {
+            L.T("先选好扬声器、耳机或麦克风。拖动右侧滑块或直接输入数字，就能调节这台设备的总音量。", "Choose a speaker, headphones or microphone. Drag the slider or enter a percentage to set its volume."),
+            L.T("找到想调的软件，拖滑块、输数字或点静音。点开软件名还能看到相关窗口。支持分声道的软件也可以单独调左右声道。", "Use an app’s slider, enter a percentage or select mute. Expand its name to see related windows and any available channel controls."),
+            L.T("点设备名称，可以展开或收起使用它的软件。想调哪一项，就点那一行右侧的「去调节」。", "Expand a device to see which apps use it. Select Adjust next to an item to open its volume controls."),
+            L.T("连续调音量会合成一条记录，显示从多少调到多少。想看中间的每次变化，先点「开启详细记录」。", "Continuous adjustments appear as one entry with a starting and ending volume. Select Start detailed logging to capture each change separately."),
+            L.T("在左下角「设置」里可以切换语言和浅色或深色主题。以后想再看一遍，点「重看新手引导」。", "Open Settings at the bottom of the sidebar to change the display language or theme. Select Replay tour to see these steps again.")
         };
 
         readonly Func<int, FrameworkElement> showStep;
@@ -49,7 +51,7 @@ namespace SoundDesk
             KeyboardNavigation.SetControlTabNavigation(this, KeyboardNavigationMode.Cycle);
             KeyboardNavigation.SetDirectionalNavigation(this, KeyboardNavigationMode.Contained);
             AutomationProperties.SetAutomationId(this, "SoundDeskGuide");
-            Surface.Accessible(this, "新手引导");
+            Surface.Accessible(this, L.T("新手引导", "Guided tour"));
 
             shade.Fill = new SolidColorBrush(Color.FromArgb(140, 0, 0, 0));
             shade.IsHitTestVisible = false;
@@ -68,18 +70,18 @@ namespace SoundDesk
             var actions = Surface.Columns(Surface.Star(), GridLength.Auto, GridLength.Auto, GridLength.Auto);
             progress = Surface.Label("", 13);
             Surface.Put(actions, progress, 0);
-            var skip = Surface.Button("跳过", CloseGuide);
+            var skip = Surface.Button(L.T("跳过", "Skip"), CloseGuide);
             AutomationProperties.SetAutomationId(skip, "GuideSkip");
             skip.Padding = new Thickness(9, 4, 9, 4);
             skip.BorderThickness = new Thickness(0);
             skip.Background = Brushes.Transparent;
-            skip.ToolTip = "跳过引导（Esc）";
+            skip.ToolTip = L.T("跳过引导（Esc）", "Skip tour (Esc)");
             Surface.Put(actions, skip, 1);
-            previous = Surface.Button("上一步", () => SetStep(StepIndex - 1));
+            previous = Surface.Button(L.T("上一步", "Back"), () => SetStep(StepIndex - 1));
             AutomationProperties.SetAutomationId(previous, "GuidePrevious");
             previous.Margin = new Thickness(6, 0, 0, 0);
             Surface.Put(actions, previous, 2);
-            next = Surface.Button("下一步", Advance);
+            next = Surface.Button(L.T("下一步", "Next"), Advance);
             AutomationProperties.SetAutomationId(next, "GuideNext");
             next.SetResourceReference(StyleProperty, "PrimaryButton");
             next.Margin = new Thickness(8, 0, 0, 0);
@@ -127,10 +129,10 @@ namespace SoundDesk
             title.Text = titles[index];
             description.Text = descriptions[index];
             progress.Text = (index + 1) + " / " + titles.Length;
-            Surface.Accessible(title, "第 " + (index + 1) + " 步，共 " + titles.Length + " 步。" + title.Text);
-            AutomationProperties.SetHelpText(next, title.Text + "。" + description.Text);
+            Surface.Accessible(title, L.F("第 {0} 步，共 {1} 步。{2}", "Step {0} of {1}. {2}", index + 1, titles.Length, title.Text));
+            AutomationProperties.SetHelpText(next, title.Text + L.T("。", ". ") + description.Text);
             previous.Visibility = index == 0 ? Visibility.Collapsed : Visibility.Visible;
-            next.Content = index == titles.Length - 1 ? "完成" : "下一步";
+            next.Content = index == titles.Length - 1 ? L.T("完成", "Finish") : L.T("下一步", "Next");
             target = showStep(index);
             if (target != null) target.BringIntoView();
             lastStep = -1;

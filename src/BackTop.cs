@@ -48,8 +48,8 @@ namespace SoundDesk
             button = Surface.Button("", ReturnToTop);
             button.SetResourceReference(StyleProperty, "BackTopButton");
             button.SetResourceReference(TagProperty, SystemParameters.HighContrastKey);
-            button.ToolTip = "回到顶部";
-            Surface.Accessible(button, "回到顶部");
+            button.ToolTip = L.T("回到顶部", "Back to top");
+            Surface.Accessible(button, button.ToolTip.ToString());
             AutomationProperties.SetAutomationId(button, "BackTop");
             button.Visibility = Visibility.Collapsed;
             Canvas.SetRight(button, TrackGap);

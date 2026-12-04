@@ -24,6 +24,7 @@ namespace SoundDesk
         IMMDeviceEnumerator enumerator;
         int discoveryQueued, failedDevices, unreadableFlows;
         string lastStatus;
+        volatile Func<string> statusText;
 
         public AudioMonitor(Action<AudioChange> onChange, Action<string> onStatus, Action topologyChanged = null)
         {
@@ -90,18 +91,18 @@ namespace SoundDesk
                                 }
                                 Discover();
                             }
-                            catch (Exception ex) { SetStatus("正在等待 Windows 音频服务 · " + ex.Message); }
+                            catch (Exception ex) { SetStatus(() => L.T("正在等待 Windows 音频服务 · ", "Waiting for Windows Audio · ") + ex.Message); }
                         }
                         Action action;
                         if (queue.TryTake(out action, enumerator == null ? 2000 : 1000))
                         {
                             try { action(); }
-                            catch (Exception ex) { SetStatus("部分通知暂时不可用 · " + ex.Message); }
+                            catch (Exception ex) { SetStatus(() => L.T("部分通知暂时不可用 · ", "Some notifications are unavailable · ") + ex.Message); }
                         }
                     }
                 }
             }
-            catch (Exception ex) { SetStatus("无法开始记录音量变化 · " + ex.Message); }
+            catch (Exception ex) { SetStatus(() => L.T("无法开始记录音量变化 · ", "Couldn’t start monitoring volume changes · ") + ex.Message); }
             finally
             {
                 foreach (var endpoint in endpoints.Values) endpoint.Dispose();
@@ -151,7 +152,7 @@ namespace SoundDesk
                 if (endpoints.TryGetValue(device.Id, out endpoint))
                 {
                     if (endpoint.Device.Name != device.Name || endpoint.Device.IsDefault != device.IsDefault) topologyChanged = true;
-                    endpoint.Device.Name = device.Name; endpoint.Device.IsDefault = device.IsDefault;
+                    endpoint.Device.Name = device.Name; endpoint.Device.IsUnnamed = device.IsUnnamed; endpoint.Device.IsDefault = device.IsDefault;
                     try { endpoint.Refresh(); continue; }
                     catch (COMException) { endpoint.Dispose(); endpoints.Remove(device.Id); topologyChanged = true; }
                 }
@@ -165,25 +166,39 @@ namespace SoundDesk
             ReportCoverage();
         }
 
-        string Coverage()
+        void ReportCoverage()
         {
             var watching = endpoints.Values.Where(e => e.VolumeAvailable || e.SessionsAvailable).ToList();
-            string message = "正在记录 " + watching.Count(e => !e.Device.IsCapture) + " 台播放设备 · " +
-                watching.Count(e => e.Device.IsCapture) + " 台录音设备 · " +
-                endpoints.Values.Sum(e => e.Sessions.Count) + " 项应用音量";
-            if (failedDevices > 0) message += " · " + failedDevices + " 台设备的音量变化暂时无法记录";
-            if (unreadableFlows > 0) message += " · 部分设备列表暂时无法读取";
-            if (endpoints.Values.Any(e => !e.VolumeAvailable)) message += " · 部分设备的音量暂时无法读取";
-            if (endpoints.Values.Any(e => !e.SessionsAvailable || e.UnavailableSessions > 0)) message += " · 部分应用的音量暂时无法读取";
-            if (watching.Any(e => !e.Device.IsCapture && !e.DuckAvailable)) message += " · 部分播放设备不报告通话状态";
-            return message;
+            int playback = watching.Count(e => !e.Device.IsCapture), recording = watching.Count - playback;
+            int apps = endpoints.Values.Sum(e => e.Sessions.Count), failed = failedDevices;
+            bool listsMissing = unreadableFlows > 0, volumesMissing = endpoints.Values.Any(e => !e.VolumeAvailable);
+            bool appsMissing = endpoints.Values.Any(e => !e.SessionsAvailable || e.UnavailableSessions > 0);
+            bool callsMissing = watching.Any(e => !e.Device.IsCapture && !e.DuckAvailable);
+            SetStatus(delegate {
+                string message = L.F("正在记录 {0} 台播放设备 · {1} 台录音设备 · {2} 项应用音量",
+                    "Monitoring playback devices: {0} · Recording devices: {1} · App volumes: {2}", playback, recording, apps);
+                if (failed > 0) message += L.F(" · {0} 台设备的音量变化暂时无法记录", " · Devices unavailable for monitoring: {0}", failed);
+                if (listsMissing) message += L.T(" · 部分设备列表暂时无法读取", " · Some device lists are unavailable");
+                if (volumesMissing) message += L.T(" · 部分设备的音量暂时无法读取", " · Some device volumes are unavailable");
+                if (appsMissing) message += L.T(" · 部分应用的音量暂时无法读取", " · Some app volumes are unavailable");
+                if (callsMissing) message += L.T(" · 部分播放设备不报告通话状态", " · Some playback devices do not report call activity");
+                return message;
+            });
         }
-        void ReportCoverage() { SetStatus(Coverage()); }
 
-        void SetStatus(string value)
+        void SetStatus(Func<string> message)
         {
+            statusText = message;
+            string value = message();
             if (lastStatus == value) return;
             lastStatus = value; status(value);
+        }
+        internal string CurrentStatus
+        {
+            get {
+                var message = statusText;
+                return message == null ? L.T("正在连接音频服务", "Connecting to the Windows audio service") : message();
+            }
         }
 
         sealed class Endpoint : IDisposable
@@ -367,7 +382,7 @@ namespace SoundDesk
             public Session(AudioMonitor monitor, DeviceInfo device, string id, Action ended)
             {
                 this.monitor = monitor; this.ended = ended;
-                subject = new Subject(monitor.changed, device, new SessionInfo { Id = id, Name = "未识别应用" });
+                subject = new Subject(monitor.changed, device, new SessionInfo { Id = id, Name = "未识别应用", IsUnknown = true });
             }
 
             public void Open(IAudioSessionControl2 control)
@@ -573,7 +588,7 @@ namespace SoundDesk
                 if (communication == active) return;
                 string before = communication.HasValue ? (communication.Value ? "活动" : "结束") : "未知";
                 communication = active;
-                changed(new AudioChange { Time = time, DeviceId = device.Id, DeviceName = device.Name,
+                changed(new AudioChange { Time = time, DeviceId = device.Id, DeviceName = device.Name, Labels = GeneratedLabels(),
                     SessionId = communicationSession ?? "", Application = "Windows 通信", Field = "通信活动（系统通知）",
                     Before = before, After = active ? "活动" : "结束", Source = "Windows 通信策略" });
             }
@@ -590,8 +605,16 @@ namespace SoundDesk
                 return new AudioChange { Time = time, DeviceId = device.Id, DeviceName = device.Name,
                     IsCapture = device.IsCapture, SessionId = session == null ? "" : session.Id, ProcessId = session == null ? 0 : session.ProcessId,
                     Application = session == null ? (device.IsCapture ? "输入设备" : "输出设备") : session.Name, Field = field,
-                    Before = before, After = next, BeforeLevel = beforeLevel, AfterLevel = afterLevel, Context = context,
+                    Before = before, After = next, BeforeLevel = beforeLevel, AfterLevel = afterLevel, Context = context, Labels = GeneratedLabels(),
                     Source = AudioEngine.IsOwnContext(context) ? "SoundDesk" : "Windows 通知（来源未提供）" };
+            }
+            AudioChange.GeneratedLabel GeneratedLabels()
+            {
+                var labels = AudioChange.GeneratedLabel.Identified;
+                if (device.IsUnnamed) labels |= AudioChange.GeneratedLabel.UnnamedDevice;
+                if (session != null && session.IsUnknown) labels |= AudioChange.GeneratedLabel.UnknownApp;
+                if (session != null && session.IsSystemSounds) labels |= AudioChange.GeneratedLabel.SystemSounds;
+                return labels;
             }
             static string Percent(float level, string format) { return (level * 100.0).ToString(format, CultureInfo.InvariantCulture) + "%"; }
             static string Mute(bool value) { return value ? "静音" : "未静音"; }
